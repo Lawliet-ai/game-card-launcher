@@ -13,6 +13,19 @@ internal sealed class GameBinding
     public string Name { get; set; }
     public string Kind { get; set; }
     public string Target { get; set; }
+    public string ArtworkPath { get; set; }
+    public string Source
+    {
+        get
+        {
+            switch (Kind)
+            {
+                case "steam": return "Steam";
+                case "epic": return "Epic Games";
+                default: return "快捷方式";
+            }
+        }
+    }
 }
 
 internal sealed class Settings
@@ -84,7 +97,7 @@ internal sealed class Settings
     }
 }
 
-internal static class GameLibrary
+internal static partial class GameLibrary
 {
     private static string SteamPath(string name)
     {
@@ -121,7 +134,12 @@ internal static class GameLibrary
                         string text = File.ReadAllText(file);
                         string id = Regex.Match(text, "^\\s*\"appid\"\\s+\"([0-9]+)\"", RegexOptions.Multiline).Groups[1].Value;
                         string name = Regex.Match(text, "^\\s*\"name\"\\s+\"([^\"]+)\"", RegexOptions.Multiline).Groups[1].Value;
-                        if (id.Length > 0 && name.Length > 0) games[id] = new GameBinding { Name = name, Kind = "steam", Target = id };
+                        if (id.Length > 0 && id != "228980" && name.Length > 0)
+                        {
+                            string cache = Path.Combine(steam, "appcache", "librarycache");
+                            games[id] = new GameBinding { Name = name, Kind = "steam", Target = id,
+                                ArtworkPath = SteamArtwork(cache, id) };
+                        }
                     }
                     catch (IOException) { }
                     catch (UnauthorizedAccessException) { }
@@ -131,6 +149,17 @@ internal static class GameLibrary
             catch (UnauthorizedAccessException) { }
         }
         return games.Values.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    private static string SteamArtwork(string cache, string id)
+    {
+        string entry = Path.Combine(cache, id);
+        return new[] { Path.Combine(entry, "header.jpg"), Path.Combine(cache, id + "_header.jpg") }
+            .FirstOrDefault(File.Exists)
+            ?? LocalFiles(entry, "library_header*.jpg", true).FirstOrDefault()
+            ?? new[] { Path.Combine(entry, "library_600x900.jpg"), Path.Combine(cache, id + "_library_600x900.jpg") }
+                .FirstOrDefault(File.Exists)
+            ?? LocalFiles(entry, "library_capsule*.jpg", true).FirstOrDefault();
     }
 
     public static void Launch(GameBinding game)
@@ -144,6 +173,15 @@ internal static class GameLibrary
                 Process.Start(new ProcessStartInfo(executable, "-applaunch " + appId) { UseShellExecute = true });
             else
                 Process.Start(new ProcessStartInfo("steam://rungameid/" + appId) { UseShellExecute = true });
+            return;
+        }
+        if (game.Kind == "epic")
+        {
+            string[] ids = game.Target.Split(':');
+            if (ids.Length != 3 || ids.Any(id => !Regex.IsMatch(id, @"\A[A-Za-z0-9_-]+\z")))
+                throw new InvalidOperationException("Epic Games 游戏标识无效。");
+            string uri = "com.epicgames.launcher://apps/" + String.Join("%3A", ids) + "?action=launch&silent=true";
+            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
             return;
         }
         if (game.Kind != "shortcut") throw new InvalidOperationException("此启动类型无法识别。");

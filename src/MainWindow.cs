@@ -225,7 +225,7 @@ internal sealed class MainWindow : Form
         table.Items.Clear();
         foreach (GameBinding binding in settings.Bindings.OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            var row = new ListViewItem(new[] { binding.Name, binding.Kind == "steam" ? "Steam" : "快捷方式", binding.Uid }) { Tag = binding.Uid };
+            var row = new ListViewItem(new[] { binding.Name, binding.Source, binding.Uid }) { Tag = binding.Uid };
             table.Items.Add(row);
             if (binding.Uid == select) row.Selected = true;
         }
