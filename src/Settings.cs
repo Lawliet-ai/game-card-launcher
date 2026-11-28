@@ -157,6 +157,7 @@ internal static partial class GameLibrary
         return new[] { Path.Combine(entry, "header.jpg"), Path.Combine(cache, id + "_header.jpg") }
             .FirstOrDefault(File.Exists)
             ?? LocalFiles(entry, "library_header*.jpg", true).FirstOrDefault()
+            ?? LocalFiles(entry, "header.jpg", true).FirstOrDefault()
             ?? new[] { Path.Combine(entry, "library_600x900.jpg"), Path.Combine(cache, id + "_library_600x900.jpg") }
                 .FirstOrDefault(File.Exists)
             ?? LocalFiles(entry, "library_capsule*.jpg", true).FirstOrDefault();

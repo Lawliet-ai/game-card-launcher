@@ -37,7 +37,10 @@ internal sealed class MainWindow : Form
 {
     private readonly Settings settings;
     private readonly NotifyIcon tray;
+    private readonly Icon appIcon;
     private readonly ListView table = new ListView();
+    private readonly ImageList rowSpacing = new ImageList();
+    private readonly Label empty = new Label();
     private readonly ComboBox ports = new ComboBox();
     private readonly Label readerStatus = new Label();
     private readonly Label notice = new Label();
@@ -58,63 +61,112 @@ internal sealed class MainWindow : Form
         this.settings = settings;
         startHidden = hidden;
         Text = "游戏卡带助手";
-        Icon = SystemIcons.Application;
+        appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Icon = appIcon ?? SystemIcons.Application;
         Font = new Font("Microsoft YaHei UI", 10);
-        BackColor = Color.FromArgb(241, 244, 248);
+        BackColor = Appearance.Canvas;
+        ForeColor = Appearance.Ink;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(900, 570);
+        ClientSize = new Size(900, 550);
         MinimumSize = new Size(790, 510);
         AutoScaleMode = AutoScaleMode.Dpi;
 
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(22) };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 136));
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(28, 18, 28, 12) };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         Controls.Add(root);
 
-        var header = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(22, 38, 68), Margin = new Padding(0,0,0,16) };
-        header.Controls.Add(new Label { Text = "游戏卡带助手", Font = new Font(Font.FontFamily, 24, FontStyle.Bold), ForeColor = Color.White,
-            Location = new Point(20, 15), AutoSize = true });
+        var header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 12) };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 53));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
+        header.Controls.Add(new Label { Text = "游戏卡带助手", Font = new Font(Font.FontFamily, 23, FontStyle.Bold),
+            Dock = DockStyle.Fill, Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
         readerStatus.Text = "正在检测读写器";
-        readerStatus.Location = new Point(24, 76);
-        readerStatus.ForeColor = Color.FromArgb(212, 229, 252);
-        readerStatus.AutoSize = true;
-        header.Controls.Add(readerStatus);
+        readerStatus.Dock = DockStyle.Fill;
+        readerStatus.TextAlign = ContentAlignment.MiddleRight;
+        readerStatus.AutoEllipsis = true;
+        readerStatus.ForeColor = Appearance.Muted;
+        header.Controls.Add(readerStatus, 1, 0);
         root.Controls.Add(header, 0, 0);
 
-        var body = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.White, ColumnCount = 1, RowCount = 3, Padding = new Padding(16), Margin = Padding.Empty };
-        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 51));
+        var contentFrame = new Panel { Dock = DockStyle.Fill, BackColor = Appearance.Line, Padding = new Padding(1), Margin = Padding.Empty };
+        var body = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Appearance.Surface, ColumnCount = 1, RowCount = 3,
+            Padding = new Padding(20, 18, 20, 0), Margin = Padding.Empty };
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 60));
         body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         body.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        root.Controls.Add(body, 0, 1);
+        contentFrame.Controls.Add(body);
+        root.Controls.Add(contentFrame, 0, 1);
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, WrapContents = false };
+        var toolbar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Margin = Padding.Empty };
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        toolbar.Controls.Add(new Label { Text = "已绑定卡带", Font = new Font(Font.FontFamily, 13, FontStyle.Bold),
+            Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, Margin = new Padding(0, 8, 0, 0) }, 0, 0);
+        var actions = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = Padding.Empty, WrapContents = false };
         ConfigureButton(bind, "绑定新卡", 118, delegate { ToggleBind(); }, true);
         ConfigureButton(edit, "修改绑定", 110, delegate { EditBinding(SelectedUid()); });
         ConfigureButton(test, "测试启动", 110, delegate { var game = Find(SelectedUid()); if (game != null) Launch(game, "手动测试"); });
         ConfigureButton(remove, "解除绑定", 110, delegate { RemoveBinding(); });
-        actions.Controls.AddRange(new Control[] { bind, edit, test, remove });
-        body.Controls.Add(actions, 0, 0);
+        bind.Margin = Padding.Empty;
+        actions.Controls.AddRange(new Control[] { test, edit, remove, bind });
+        toolbar.Controls.Add(actions, 1, 0);
+        body.Controls.Add(toolbar, 0, 0);
 
         table.Dock = DockStyle.Fill;
+        table.BorderStyle = BorderStyle.None;
         table.View = View.Details;
         table.FullRowSelect = true;
         table.MultiSelect = false;
         table.HideSelection = false;
-        table.Columns.Add("游戏", 300);
-        table.Columns.Add("启动方式", 150);
-        table.Columns.Add("卡号", 175);
+        table.Columns.Add("游戏");
+        table.Columns.Add("启动方式");
+        table.Columns.Add("卡号");
+        rowSpacing.ImageSize = new Size(1, 42);
+        table.SmallImageList = rowSpacing;
+        table.OwnerDraw = true;
+        table.DrawColumnHeader += delegate(object sender, DrawListViewColumnHeaderEventArgs e)
+        {
+            PaintCell(e.Graphics, e.Bounds, e.Header.Text, Appearance.Muted, Appearance.Canvas, false);
+        };
+        table.DrawSubItem += delegate(object sender, DrawListViewSubItemEventArgs e)
+        {
+            PaintCell(e.Graphics, e.Bounds, e.SubItem.Text,
+                e.ColumnIndex == 0 ? Appearance.Ink : Appearance.Muted,
+                e.Item.Selected ? Appearance.Highlight : Appearance.Surface, table.Focused && e.Item.Focused);
+        };
+        table.ColumnWidthChanging += delegate(object sender, ColumnWidthChangingEventArgs e)
+        {
+            e.Cancel = true;
+            e.NewWidth = table.Columns[e.ColumnIndex].Width;
+        };
+        table.Resize += delegate
+        {
+            int width = Math.Max(0, table.ClientSize.Width - SystemInformation.VerticalScrollBarWidth);
+            table.Columns[0].Width = width * 47 / 100;
+            table.Columns[1].Width = width * 24 / 100;
+            table.Columns[2].Width = width - table.Columns[0].Width - table.Columns[1].Width;
+        };
         table.SelectedIndexChanged += delegate { UpdateActions(); };
         table.DoubleClick += delegate { EditBinding(SelectedUid()); };
-        body.Controls.Add(table, 0, 1);
+        var listing = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        empty.Text = "还没有绑定卡带";
+        empty.Dock = DockStyle.Fill;
+        empty.TextAlign = ContentAlignment.MiddleCenter;
+        empty.ForeColor = Appearance.Muted;
+        listing.Controls.AddRange(new Control[] { table, empty });
+        body.Controls.Add(listing, 0, 1);
         notice.Dock = DockStyle.Fill;
         notice.TextAlign = ContentAlignment.MiddleLeft;
-        notice.ForeColor = Color.FromArgb(35, 61, 99);
+        notice.AutoEllipsis = true;
+        notice.ForeColor = Appearance.Muted;
         body.Controls.Add(notice, 0, 2);
 
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0,8,0,0) };
-        footer.Controls.Add(new Label { Text = "读写器", AutoSize = true, Margin = new Padding(0,6,10,0) });
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 13, 0, 0), Margin = Padding.Empty };
+        footer.Controls.Add(new Label { Text = "读写器", AutoSize = true, Margin = new Padding(0, 5, 10, 0), ForeColor = Appearance.Muted });
         ports.DropDownStyle = ComboBoxStyle.DropDownList;
+        ports.FlatStyle = FlatStyle.Flat;
         ports.Width = 155;
         ports.DropDown += delegate { RefreshPorts(); };
         ports.SelectedIndexChanged += delegate
@@ -172,15 +224,33 @@ internal sealed class MainWindow : Form
         base.SetVisibleCore(visible);
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            rowSpacing.Dispose();
+            if (appIcon != null) appIcon.Dispose();
+        }
+    }
+
+    private void PaintCell(Graphics graphics, Rectangle bounds, string text, Color ink, Color background, bool focused)
+    {
+        using (var brush = new SolidBrush(background)) graphics.FillRectangle(brush, bounds);
+        using (var pen = new Pen(Appearance.Line))
+            graphics.DrawLine(pen, bounds.Left, bounds.Bottom - 1, bounds.Right, bounds.Bottom - 1);
+        bounds.Inflate(-12, 0);
+        TextRenderer.DrawText(graphics, text, Font, bounds, ink,
+            TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        if (focused) ControlPaint.DrawFocusRectangle(graphics, bounds);
+    }
+
     private static void ConfigureButton(Button button, string label, int width, EventHandler handler, bool primary = false)
     {
         button.Text = label;
-        button.Size = new Size(width, 36);
-        button.Margin = new Padding(0,0,9,0);
-        button.FlatStyle = FlatStyle.Flat;
-        button.FlatAppearance.BorderColor = Color.FromArgb(211, 220, 232);
-        button.BackColor = primary ? Color.FromArgb(35, 82, 169) : Color.FromArgb(244, 247, 251);
-        button.ForeColor = primary ? Color.White : Color.FromArgb(32, 49, 80);
+        button.Size = new Size(width, 38);
+        button.Margin = new Padding(0, 0, 8, 0);
+        Appearance.StyleButton(button, primary);
         button.Click += handler;
     }
 
@@ -201,6 +271,7 @@ internal sealed class MainWindow : Form
     {
         if (readerStatus.Text == text) return;
         readerStatus.Text = text;
+        readerStatus.ForeColor = text.StartsWith("读写器已连接", StringComparison.Ordinal) ? Appearance.Online : Appearance.Offline;
         Settings.Log(text);
     }
 
@@ -230,6 +301,9 @@ internal sealed class MainWindow : Form
             if (binding.Uid == select) row.Selected = true;
         }
         table.EndUpdate();
+        bool hasBindings = table.Items.Count > 0;
+        empty.Visible = !hasBindings;
+        table.Visible = hasBindings;
         UpdateActions();
     }
 
