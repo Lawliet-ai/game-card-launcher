@@ -26,7 +26,7 @@ internal sealed class BindDialog : Form
 
     public BindDialog(GameBinding existing)
     {
-        Text = existing == null ? "选择这张卡的游戏" : "修改卡片绑定";
+        Text = existing == null ? "选择游戏" : "修改卡片绑定";
         Font = new Font("Microsoft YaHei UI", 10);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -36,9 +36,10 @@ internal sealed class BindDialog : Form
         BackColor = Appearance.Canvas;
         ForeColor = Appearance.Ink;
         AutoScaleMode = AutoScaleMode.Dpi;
+        HandleCreated += delegate { Appearance.DarkCaption(this); };
 
         var title = LabelAt(Text, 24, 19);
-        title.Font = new Font(Font.FontFamily, 19, FontStyle.Bold);
+        title.Font = new Font(Font.FontFamily, 23, FontStyle.Bold);
         Appearance.StyleTab(discovered, "游戏陈列台", new Rectangle(24, 67, 110, 34));
         Appearance.StyleTab(windowsShortcuts, "Windows 快捷方式", new Rectangle(140, 67, 156, 34));
         Appearance.StyleTab(shortcut, "手动添加", new Rectangle(302, 67, 90, 34));
@@ -67,12 +68,16 @@ internal sealed class BindDialog : Form
         shortcutPanel.Controls.Add(LabelAt("游戏名称", 0, 61));
         shortcutName.SetBounds(0, 89, 498, 28);
         shortcutName.BorderStyle = BorderStyle.FixedSingle;
+        shortcutName.BackColor = Appearance.Surface;
+        shortcutName.ForeColor = Appearance.Ink;
         shortcutName.TextChanged += delegate { if (shortcut.Checked) UpdateSelection(); };
         shortcutPanel.Controls.Add(shortcutName);
         shortcutPanel.Controls.Add(LabelAt("快捷方式或启动程序", 0, 145));
         shortcutPath.SetBounds(0, 173, 498, 28);
         shortcutPath.BorderStyle = BorderStyle.FixedSingle;
         shortcutPath.ReadOnly = true;
+        shortcutPath.BackColor = Appearance.Surface;
+        shortcutPath.ForeColor = Appearance.Ink;
         shortcutPath.TextChanged += delegate { if (shortcut.Checked) UpdateSelection(); };
         var browse = new Button { Text = "选择文件…", Bounds = new Rectangle(510, 168, 112, 36) };
         Appearance.StyleButton(browse);
@@ -145,6 +150,7 @@ internal sealed class BindDialog : Form
         view.Bounds = new Rectangle(Point.Empty, panel.Size);
         view.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         view.AutoScroll = true;
+        Appearance.DarkScrollbars(view);
         view.Padding = new Padding(1, 0, 12, 5);
         view.SizeChanged += delegate { SizeGroupHeadings(view); };
         panel.Controls.Add(view);
@@ -225,7 +231,7 @@ internal sealed class BindDialog : Form
         var tile = new Bitmap(344, 188);
         using (Graphics canvas = Graphics.FromImage(tile))
         {
-            canvas.Clear(Appearance.Highlight);
+            canvas.Clear(Appearance.Surface);
             canvas.InterpolationMode = InterpolationMode.HighQualityBicubic;
             var path = game.ArtworkPath;
             try
@@ -248,7 +254,7 @@ internal sealed class BindDialog : Form
                             double scale = Math.Min((double)tile.Width / cover.Width, (double)tile.Height / cover.Height);
                             int width = (int)Math.Ceiling(cover.Width * scale);
                             int height = (int)Math.Ceiling(cover.Height * scale);
-                            canvas.Clear(Color.FromArgb(28, 28, 40));
+                            canvas.Clear(Appearance.Surface);
                             canvas.DrawImage(cover, (tile.Width - width) / 2, (tile.Height - height) / 2, width, height);
                         }
                         return tile;
@@ -260,13 +266,7 @@ internal sealed class BindDialog : Form
             catch (ArgumentException) { }
             catch (OutOfMemoryException) { } // GDI+ also uses this for unreadable image files.
             canvas.SmoothingMode = SmoothingMode.AntiAlias;
-            var mark = new Rectangle((tile.Width - 54) / 2, (tile.Height - 68) / 2, 54, 68);
-            using (var pen = new Pen(Appearance.Accent, 4))
-            using (var outline = Appearance.Rounded(mark, 9))
-            {
-                canvas.DrawPath(pen, outline);
-                canvas.DrawLine(pen, mark.Left + 11, mark.Top + 20, mark.Right - 11, mark.Top + 20);
-            }
+            Appearance.DrawCartridge(canvas, new Rectangle((tile.Width - 54) / 2, (tile.Height - 68) / 2, 54, 68), Appearance.Muted);
         }
         return tile;
     }
@@ -345,10 +345,10 @@ internal sealed class GameTile : Button
         canvas.Clear(Appearance.Canvas);
         canvas.SmoothingMode = SmoothingMode.AntiAlias;
         canvas.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        int inset = Math.Max(8, Width * 8 / 184);
+        int inset = Math.Max(4, Width * 4 / 184);
         var bounds = new Rectangle(1, 1, Width - 3, Height - 3);
-        var picture = new Rectangle(inset, inset, Width - 2 * inset, Height * 94 / 148);
-        using (var shape = Appearance.Rounded(bounds, inset + 2))
+        var picture = new Rectangle(inset, inset, Width - 2 * inset, Height * 103 / 148);
+        using (var shape = Appearance.Rounded(bounds, inset + 4))
         using (var fill = new SolidBrush(selected ? Appearance.Highlight : Appearance.Surface))
         using (var stroke = new Pen(selected || hovered ? Appearance.Accent : Appearance.Line, selected ? 2 : 1))
         {
@@ -358,10 +358,13 @@ internal sealed class GameTile : Button
         var state = canvas.Save();
         using (var clip = Appearance.Rounded(picture, inset - 2))
             canvas.SetClip(clip);
-        canvas.DrawImage(cover, picture);
+        double scale = Math.Max((double)picture.Width / cover.Width, (double)picture.Height / cover.Height);
+        int width = (int)Math.Ceiling(cover.Width * scale);
+        int height = (int)Math.Ceiling(cover.Height * scale);
+        canvas.DrawImage(cover, picture.Left + (picture.Width - width) / 2, picture.Top + (picture.Height - height) / 2, width, height);
         canvas.Restore(state);
 
-        var text = new Rectangle(inset + 3, picture.Bottom + 3, picture.Width - 6, Height - picture.Bottom - 7);
+        var text = new Rectangle(inset + 8, picture.Bottom + 3, picture.Width - 16, Height - picture.Bottom - 7);
         TextRenderer.DrawText(canvas, Game.Name, Font, text, Appearance.Ink,
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         if (selected)
@@ -369,7 +372,7 @@ internal sealed class GameTile : Button
             int markSize = Height * 22 / 148;
             var mark = new Rectangle(picture.Right - markSize - 5, picture.Top + 5, markSize, markSize);
             using (var badge = new SolidBrush(Appearance.Accent))
-            using (var pen = new Pen(Color.White, Math.Max(2, markSize / 10f)))
+            using (var pen = new Pen(Appearance.Canvas, Math.Max(2, markSize / 10f)))
             {
                 canvas.FillEllipse(badge, mark);
                 canvas.DrawLines(pen, new[] { new Point(mark.Left + markSize / 4, mark.Top + markSize / 2),
