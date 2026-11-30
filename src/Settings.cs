@@ -154,13 +154,14 @@ internal static partial class GameLibrary
     private static string SteamArtwork(string cache, string id)
     {
         string entry = Path.Combine(cache, id);
-        return new[] { Path.Combine(entry, "header.jpg"), Path.Combine(cache, id + "_header.jpg") }
+        return LocalFiles(entry, "library_capsule_schinese.jpg", true).FirstOrDefault()
+            ?? LocalFiles(entry, "library_600x900.jpg", true).FirstOrDefault()
+            ?? LocalFiles(entry, "library_capsule.jpg", true).FirstOrDefault()
+            ?? new[] { Path.Combine(cache, id + "_library_600x900.jpg"), Path.Combine(entry, "header.jpg"),
+                Path.Combine(cache, id + "_header.jpg") }
             .FirstOrDefault(File.Exists)
             ?? LocalFiles(entry, "library_header*.jpg", true).FirstOrDefault()
-            ?? LocalFiles(entry, "header.jpg", true).FirstOrDefault()
-            ?? new[] { Path.Combine(entry, "library_600x900.jpg"), Path.Combine(cache, id + "_library_600x900.jpg") }
-                .FirstOrDefault(File.Exists)
-            ?? LocalFiles(entry, "library_capsule*.jpg", true).FirstOrDefault();
+            ?? LocalFiles(entry, "header.jpg", true).FirstOrDefault();
     }
 
     public static void Launch(GameBinding game)

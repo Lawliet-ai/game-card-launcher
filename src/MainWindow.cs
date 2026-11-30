@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO.Ports;
 using System.Linq;
 using System.Threading;
@@ -42,6 +41,8 @@ internal sealed class MainWindow : Form
     private readonly FlowLayoutPanel cartridges = new FlowLayoutPanel();
     private GameTile selectedCard;
     private readonly Label empty = new Label();
+    private readonly Label cardCount = new Label();
+    private readonly Label cardName = new Label();
     private readonly Label cardDetails = new Label();
     private readonly Button ports = new Button();
     private readonly ContextMenuStrip portMenu = new ContextMenuStrip();
@@ -71,85 +72,105 @@ internal sealed class MainWindow : Form
         BackColor = Appearance.Canvas;
         ForeColor = Appearance.Ink;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(986, 570);
-        MinimumSize = new Size(830, 515);
+        ClientSize = new Size(998, 584);
+        MinimumSize = new Size(740, 535);
         AutoScaleMode = AutoScaleMode.Dpi;
 
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(30, 12, 30, 10) };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Margin = Padding.Empty };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 74));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 31));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
         Controls.Add(root);
 
-        root.Controls.Add(new Label { Text = "我的卡带", Font = new Font(Font.FontFamily, 26, FontStyle.Bold),
-            Dock = DockStyle.Fill, Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        var header = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Appearance.Surface, ColumnCount = 3,
+            RowCount = 1, Margin = Padding.Empty, Padding = new Padding(30, 0, 30, 0) };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 254));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 122));
+        header.Controls.Add(new Label { Text = "▣  游戏卡带助手", ForeColor = Appearance.Accent,
+            Font = new Font(Font.FontFamily, 11, FontStyle.Bold), Dock = DockStyle.Fill, Margin = Padding.Empty,
+            TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        readerStatus.Text = "正在检测读写器";
+        readerStatus.Dock = DockStyle.Fill;
+        readerStatus.TextAlign = ContentAlignment.MiddleRight;
+        readerStatus.AutoEllipsis = true;
+        readerStatus.ForeColor = Appearance.Muted;
+        readerStatus.Margin = new Padding(0, 0, 13, 0);
+        header.Controls.Add(readerStatus, 1, 0);
+        ConfigureButton(bind, "＋ 绑定新卡", 122, delegate { ToggleBind(); }, true);
+        bind.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        bind.Margin = Padding.Empty;
+        header.Controls.Add(bind, 2, 0);
+        root.Controls.Add(header, 0, 0);
 
-        var split = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 314));
-        root.Controls.Add(split, 0, 1);
+        var shelfHeading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty,
+            Padding = new Padding(34, 4, 34, 0) };
+        shelfHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        shelfHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
+        shelfHeading.Controls.Add(new Label { Text = "我的卡带", Font = new Font(Font.FontFamily, 25, FontStyle.Bold),
+            ForeColor = Appearance.Accent, Dock = DockStyle.Fill, Margin = Padding.Empty, TextAlign = ContentAlignment.MiddleLeft }, 0, 0);
+        cardCount.Dock = DockStyle.Fill;
+        cardCount.TextAlign = ContentAlignment.MiddleRight;
+        cardCount.ForeColor = Appearance.Muted;
+        shelfHeading.Controls.Add(cardCount, 1, 0);
+        root.Controls.Add(shelfHeading, 0, 1);
 
-        var shelf = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 0, 16, 0) };
-        shelf.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        shelf.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-        shelf.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
         cartridges.Dock = DockStyle.Fill;
         cartridges.AutoScroll = true;
-        cartridges.Margin = Padding.Empty;
-        Appearance.DarkScrollbars(cartridges);
-        cartridges.Resize += delegate { SizeSingleCard(); };
-        empty.Text = "这里还没有卡带";
+        cartridges.Margin = new Padding(30, 0, 30, 0);
+        cartridges.Resize += delegate { CenterCartridges(); };
+        empty.Text = "还没有卡带。点「绑定新卡」添加第一张。";
         empty.Dock = DockStyle.Fill;
         empty.TextAlign = ContentAlignment.MiddleCenter;
         empty.ForeColor = Appearance.Muted;
         var listing = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         listing.Controls.AddRange(new Control[] { cartridges, empty });
-        shelf.Controls.Add(listing, 0, 0);
+        root.Controls.Add(listing, 0, 2);
+
+        var controls = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Appearance.Surface, ColumnCount = 2, RowCount = 1,
+            Padding = new Padding(34, 0, 30, 0), Margin = Padding.Empty };
+        controls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        controls.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        controls.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        var summary = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty,
+            Padding = new Padding(0, 9, 8, 7) };
+        summary.RowStyles.Add(new RowStyle(SizeType.Absolute, 27));
+        summary.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        cardName.Dock = DockStyle.Fill;
+        cardName.Font = cardTitle;
+        cardName.AutoEllipsis = true;
+        cardName.Margin = Padding.Empty;
+        cardName.TextAlign = ContentAlignment.MiddleLeft;
         cardDetails.Dock = DockStyle.Fill;
         cardDetails.ForeColor = Appearance.Muted;
         cardDetails.AutoEllipsis = true;
-        shelf.Controls.Add(cardDetails, 0, 1);
+        cardDetails.Margin = Padding.Empty;
+        cardDetails.TextAlign = ContentAlignment.MiddleLeft;
+        summary.Controls.Add(cardName, 0, 0);
+        summary.Controls.Add(cardDetails, 0, 1);
+        controls.Controls.Add(summary, 0, 0);
 
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, WrapContents = false };
-        ConfigureButton(test, "测试启动", 100, delegate { var game = Find(SelectedUid()); if (game != null) Launch(game, "手动测试"); });
-        ConfigureButton(edit, "修改绑定", 100, delegate { EditBinding(SelectedUid()); });
-        ConfigureButton(remove, "解除绑定", 100, delegate { RemoveBinding(); });
-        actions.Controls.AddRange(new Control[] { test, edit, remove });
-        shelf.Controls.Add(actions, 0, 2);
-        split.Controls.Add(shelf, 0, 0);
-
-        var readerPane = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = Padding.Empty,
-            BackColor = Appearance.Surface, Padding = new Padding(20, 14, 20, 20) };
-        readerPane.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        readerPane.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-        readerPane.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-        readerPane.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-        var illustration = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
-        illustration.Paint += PaintReader;
-        readerPane.Controls.Add(illustration, 0, 0);
-        readerPane.Controls.Add(new Label { Text = "NFC 读写器", Font = new Font(Font.FontFamily, 15, FontStyle.Bold),
-            Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }, 0, 1);
-        readerStatus.Text = "正在检测读写器";
-        readerStatus.Dock = DockStyle.Fill;
-        readerStatus.TextAlign = ContentAlignment.TopLeft;
-        readerStatus.AutoEllipsis = true;
-        readerStatus.ForeColor = Appearance.Muted;
-        readerStatus.Margin = new Padding(0, 4, 0, 0);
-        readerPane.Controls.Add(readerStatus, 0, 2);
-        ConfigureButton(bind, "绑定新卡", 118, delegate { ToggleBind(); }, true);
-        bind.Dock = DockStyle.Fill;
-        bind.Margin = Padding.Empty;
-        readerPane.Controls.Add(bind, 0, 3);
-        split.Controls.Add(readerPane, 1, 0);
+        var actions = new FlowLayoutPanel { Anchor = AnchorStyles.Left | AnchorStyles.Right, AutoSize = true,
+            Margin = Padding.Empty, WrapContents = false };
+        ConfigureButton(test, "测试启动", 104, delegate { var game = Find(SelectedUid()); if (game != null) Launch(game, "手动测试"); }, true);
+        ConfigureButton(edit, "修改绑定", 91, delegate { EditBinding(SelectedUid()); });
+        ConfigureButton(remove, "解除绑定", 91, delegate { RemoveBinding(); });
+        test.Margin = Padding.Empty;
+        actions.Controls.AddRange(new Control[] { remove, edit, test });
+        controls.Controls.Add(actions, 1, 0);
+        root.Controls.Add(controls, 0, 3);
 
         notice.Dock = DockStyle.Fill;
         notice.TextAlign = ContentAlignment.MiddleLeft;
         notice.AutoEllipsis = true;
         notice.ForeColor = Appearance.Muted;
-        root.Controls.Add(notice, 0, 2);
+        notice.Margin = new Padding(34, 0, 30, 0);
+        root.Controls.Add(notice, 0, 4);
 
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 6, 0, 0), Margin = Padding.Empty };
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(33, 0, 0, 0), Margin = Padding.Empty };
         footer.Controls.Add(new Label { Text = "串口", AutoSize = true, Margin = new Padding(0, 7, 10, 0), ForeColor = Appearance.Muted });
         ports.Size = new Size(145, 29);
         ports.Margin = Padding.Empty;
@@ -169,7 +190,7 @@ internal sealed class MainWindow : Form
             catch (Exception ex) { ShowError(ex.Message); }
         };
         footer.Controls.Add(auto);
-        root.Controls.Add(footer, 0, 3);
+        root.Controls.Add(footer, 0, 5);
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("打开游戏卡带助手", null, delegate { ShowWindow(); });
@@ -184,14 +205,13 @@ internal sealed class MainWindow : Form
             {
                 e.Cancel = true;
                 awaitingCard = false;
-                bind.Text = "绑定新卡";
+                bind.Text = "＋ 绑定新卡";
                 Hide();
             }
         };
         FormClosed += delegate { activate.Stop(); if (reader != null) reader.Dispose(); tray.Visible = false; tray.Dispose(); menu.Dispose(); };
         HandleCreated += delegate
         {
-            Appearance.DarkCaption(this);
             if (reader != null) return;
             reader = new NfcReader(settings.Port, text => Dispatch(delegate { SetReaderStatus(text); }), uid => Dispatch(delegate { OnCard(uid); }));
             activate.Interval = 300;
@@ -221,44 +241,6 @@ internal sealed class MainWindow : Form
         }
     }
 
-    private static void PaintReader(object sender, PaintEventArgs e)
-    {
-        var panel = (Control)sender;
-        var canvas = e.Graphics;
-        canvas.SmoothingMode = SmoothingMode.AntiAlias;
-        int size = Math.Min(panel.Width, panel.Height);
-        int centerX = panel.Width / 2;
-        int centerY = panel.Height / 2;
-        using (var grid = new Pen(Appearance.Line))
-        {
-            for (int step = 1; step <= 3; step++)
-            {
-                int radius = size * step / 7;
-                canvas.DrawEllipse(grid, centerX - radius, centerY - radius, 2 * radius, 2 * radius);
-            }
-        }
-        int width = Math.Max(14, size * 34 / 100);
-        int height = Math.Max(14, size * 39 / 100);
-        Appearance.DrawCartridge(canvas, new Rectangle(centerX - width / 2, centerY - height / 2, width, height), Appearance.Accent);
-    }
-
-    private static Bitmap CartridgeArtwork()
-    {
-        var tile = new Bitmap(360, 212);
-        using (var canvas = Graphics.FromImage(tile))
-        using (var fill = new LinearGradientBrush(new Rectangle(0, 0, tile.Width, tile.Height),
-            Color.FromArgb(27, 39, 37), Color.FromArgb(13, 24, 30), 35f))
-        using (var rule = new Pen(Color.FromArgb(43, 64, 61)))
-        {
-            canvas.SmoothingMode = SmoothingMode.AntiAlias;
-            canvas.FillRectangle(fill, 0, 0, tile.Width, tile.Height);
-            for (int offset = -tile.Height; offset < tile.Width; offset += 28)
-                canvas.DrawLine(rule, offset, tile.Height, offset + tile.Height, 0);
-            Appearance.DrawCartridge(canvas, new Rectangle(138, 55, 84, 102), Appearance.Accent);
-        }
-        return tile;
-    }
-
     private static void ConfigureButton(Button button, string label, int width, EventHandler handler, bool primary = false)
     {
         button.Text = label;
@@ -286,7 +268,8 @@ internal sealed class MainWindow : Form
         if (lastReaderStatus == text) return;
         lastReaderStatus = text;
         bool connected = text.StartsWith("读写器已连接", StringComparison.Ordinal);
-        readerStatus.Text = connected ? text.Replace("读写器已连接  ·  ", "●  已连接\r\n") : text;
+        readerStatus.Text = connected ? "●  读写器已连接" : text;
+        readerStatus.AccessibleDescription = text;
         readerStatus.ForeColor = connected ? Appearance.Online : Appearance.Offline;
         Settings.Log(text);
     }
@@ -322,29 +305,34 @@ internal sealed class MainWindow : Form
         cartridges.SuspendLayout();
         selectedCard = null;
         foreach (var tile in cartridges.Controls.OfType<GameTile>().ToArray()) tile.Dispose();
+        int index = 0;
+        var tilts = new[] { -3f, -2f, 3f };
         foreach (GameBinding binding in settings.Bindings.OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            var tile = new GameTile(binding, CartridgeArtwork()) { Size = new Size(248, 198), Font = cardTitle };
+            var tile = new GameTile(binding, GameLibrary.CoverFor(binding), true, tilts[index++ % tilts.Length]);
             tile.Click += delegate { SelectCard(tile); };
             tile.DoubleClick += delegate { EditBinding(tile.Game.Uid); };
             cartridges.Controls.Add(tile);
-            if (binding.Uid == select || settings.Bindings.Count == 1) SelectCard(tile);
+            if (binding.Uid == select || (String.IsNullOrEmpty(select) && index == 1)) SelectCard(tile);
         }
         cartridges.ResumeLayout();
-        SizeSingleCard();
+        CenterCartridges();
         bool hasBindings = cartridges.Controls.Count > 0;
         empty.Visible = !hasBindings;
         cartridges.Visible = hasBindings;
+        cardCount.Text = "已绑定 " + cartridges.Controls.Count + " 张";
         UpdateActions();
     }
 
-    private void SizeSingleCard()
+    private void CenterCartridges()
     {
-        if (cartridges.Controls.Count != 1) return;
+        if (cartridges.Controls.Count == 0) return;
         var tile = cartridges.Controls[0];
-        var size = new Size(Math.Min(500, Math.Max(248, cartridges.ClientSize.Width - 28)),
-            Math.Min(298, Math.Max(198, cartridges.ClientSize.Height - 14)));
-        if (tile.Size != size) tile.Size = size;
+        int width = tile.Width + tile.Margin.Horizontal;
+        int available = Math.Max(width, cartridges.ClientSize.Width - SystemInformation.VerticalScrollBarWidth);
+        int columns = Math.Min(cartridges.Controls.Count, available / width);
+        var padding = new Padding(Math.Max(0, (available - columns * width) / 2), 8, 0, 0);
+        if (cartridges.Padding != padding) cartridges.Padding = padding;
     }
 
     private void SelectCard(GameTile tile)
@@ -358,13 +346,14 @@ internal sealed class MainWindow : Form
     private void UpdateActions()
     {
         edit.Enabled = test.Enabled = remove.Enabled = selectedCard != null;
+        cardName.Text = selectedCard == null ? "" : selectedCard.Game.Name;
         cardDetails.Text = selectedCard == null ? "" : selectedCard.Game.Source + "   /   卡号 " + selectedCard.Game.Uid;
     }
 
     private void ToggleBind()
     {
         awaitingCard = !awaitingCard;
-        bind.Text = awaitingCard ? "取消绑卡" : "绑定新卡";
+        bind.Text = awaitingCard ? "取消绑卡" : "＋ 绑定新卡";
         ShowNotice(awaitingCard ? "请拿开感应区上的卡片，再碰一下要绑定的那张卡。" : "已取消绑卡。");
     }
 
@@ -375,7 +364,7 @@ internal sealed class MainWindow : Form
         if (awaitingCard)
         {
             awaitingCard = false;
-            bind.Text = "绑定新卡";
+            bind.Text = "＋ 绑定新卡";
             EditBinding(uid);
             return;
         }
@@ -388,7 +377,7 @@ internal sealed class MainWindow : Form
     {
         if (String.IsNullOrEmpty(uid) || editing) return;
         awaitingCard = false;
-        bind.Text = "绑定新卡";
+        bind.Text = "＋ 绑定新卡";
         editing = true;
         try
         {

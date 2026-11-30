@@ -18,6 +18,57 @@ internal static partial class GameLibrary
             .ThenBy(game => game.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
+    public static string CoverFor(GameBinding game)
+    {
+        if (game.Kind == "shortcut")
+            return CoverBeside(game.Target) ?? game.ArtworkPath ?? ShortcutCover(game.Target);
+        if (File.Exists(game.ArtworkPath)) return game.ArtworkPath;
+        if (game.Kind == "steam" && Regex.IsMatch(game.Target ?? "", @"\A[0-9]+\z"))
+        {
+            string steam = SteamPath("SteamPath");
+            if (IsLocalPath(steam)) return SteamArtwork(Path.Combine(steam, "appcache", "librarycache"), game.Target);
+        }
+        if (game.Kind == "epic")
+        {
+            var installed = new List<GameBinding>();
+            AddEpicGames(installed);
+            var match = installed.FirstOrDefault(entry => String.Equals(entry.Target, game.Target, StringComparison.OrdinalIgnoreCase));
+            return match == null ? null : match.ArtworkPath;
+        }
+        return null;
+    }
+
+    private static string CoverBeside(string path)
+    {
+        if (!IsLocalPath(path)) return null;
+        try
+        {
+            return new[] { ".jpg", ".png", ".jpeg" }.Select(extension => Path.ChangeExtension(path, extension))
+                .FirstOrDefault(File.Exists);
+        }
+        catch (ArgumentException) { return null; }
+    }
+
+    private static string ShortcutCover(string path)
+    {
+        if (!IsLocalPath(path) || !File.Exists(path)) return null;
+        string extension = Path.GetExtension(path);
+        if (extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)) return path;
+        if (!extension.Equals(".lnk", StringComparison.OrdinalIgnoreCase)) return null;
+        Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+        if (shellType == null) return null;
+        object shell = null;
+        try
+        {
+            shell = Activator.CreateInstance(shellType);
+            string artwork;
+            ShortcutExecutable(shell, path, out artwork);
+            return CoverBeside(artwork) ?? artwork;
+        }
+        catch (COMException) { return null; }
+        finally { if (shell != null) Marshal.ReleaseComObject(shell); }
+    }
+
     private static void AddEpicGames(List<GameBinding> games)
     {
         if (!HasProtocol("com.epicgames.launcher")) return;
@@ -42,7 +93,11 @@ internal static partial class GameLibrary
                     ids.Any(id => String.IsNullOrEmpty(id) || !Regex.IsMatch(id, @"\A[A-Za-z0-9_-]+\z"))) continue;
                 string target = String.Join(":", ids);
                 if (seen.Add(target))
-                    games.Add(new GameBinding { Name = name, Kind = "epic", Target = target, ArtworkPath = Path.Combine(install, exe) });
+                {
+                    string launchPath = Path.Combine(install, exe);
+                    games.Add(new GameBinding { Name = name, Kind = "epic", Target = target,
+                        ArtworkPath = CoverBeside(launchPath) ?? launchPath });
+                }
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

@@ -1,6 +1,5 @@
-﻿using System;
+using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -26,28 +25,32 @@ internal sealed class BindDialog : Form
 
     public BindDialog(GameBinding existing)
     {
-        Text = existing == null ? "选择游戏" : "修改卡片绑定";
+        Text = existing == null ? "游戏陈列台" : "修改卡片绑定";
         Font = new Font("Microsoft YaHei UI", 10);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = MinimizeBox = ShowInTaskbar = false;
         ShowIcon = false;
-        ClientSize = new Size(872, 574);
+        ClientSize = new Size(1000, 606);
         BackColor = Appearance.Canvas;
         ForeColor = Appearance.Ink;
         AutoScaleMode = AutoScaleMode.Dpi;
-        HandleCreated += delegate { Appearance.DarkCaption(this); };
 
-        var title = LabelAt(Text, 24, 19);
+        var heading = new Panel { Dock = DockStyle.Top, Height = 86, BackColor = Appearance.Accent };
+        var title = LabelAt("挑一张封面", 28, 20);
         title.Font = new Font(Font.FontFamily, 23, FontStyle.Bold);
-        Appearance.StyleTab(discovered, "游戏陈列台", new Rectangle(24, 67, 110, 34));
-        Appearance.StyleTab(windowsShortcuts, "Windows 快捷方式", new Rectangle(140, 67, 156, 34));
-        Appearance.StyleTab(shortcut, "手动添加", new Rectangle(302, 67, 90, 34));
-        Controls.AddRange(new Control[] { title, discovered, windowsShortcuts, shortcut });
+        title.ForeColor = Appearance.OnAccent;
+        heading.Width = ClientSize.Width;
+        Appearance.StyleTab(discovered, "已安装", new Rectangle(648, 27, 76, 33));
+        Appearance.StyleTab(windowsShortcuts, "Windows 快捷方式", new Rectangle(732, 27, 148, 33));
+        Appearance.StyleTab(shortcut, "手动添加", new Rectangle(888, 27, 84, 33));
+        discovered.Anchor = windowsShortcuts.Anchor = shortcut.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        heading.Controls.AddRange(new Control[] { title, discovered, windowsShortcuts, shortcut });
+        Controls.Add(heading);
         discovered.CheckedChanged += delegate { galleryPanel.Visible = discovered.Checked; if (discovered.Checked) UpdateSelection(); };
         windowsShortcuts.CheckedChanged += delegate { linksPanel.Visible = windowsShortcuts.Checked; if (windowsShortcuts.Checked) UpdateSelection(); };
         shortcut.CheckedChanged += delegate { shortcutPanel.Visible = shortcut.Checked; if (shortcut.Checked) UpdateSelection(); };
-        var bounds = new Rectangle(24, 114, 824, 394);
+        var bounds = new Rectangle(26, 101, 948, 439);
         galleryPanel.Bounds = linksPanel.Bounds = shortcutPanel.Bounds = bounds;
         galleryPanel.Anchor = linksPanel.Anchor = shortcutPanel.Anchor =
             AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -84,21 +87,22 @@ internal sealed class BindDialog : Form
         browse.Click += delegate { Browse(); };
         shortcutPanel.Controls.AddRange(new Control[] { shortcutPath, browse });
 
-        var divider = new Panel { BackColor = Appearance.Line, Bounds = new Rectangle(24, 516, 824, 1),
-            Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
-        selection.Bounds = new Rectangle(24, 525, 570, 34);
+        var divider = new Panel { BackColor = Appearance.Line, Dock = DockStyle.Bottom, Height = 1 };
+        var footer = new Panel { BackColor = Appearance.Surface, Dock = DockStyle.Bottom, Height = 62, Width = ClientSize.Width };
+        selection.Bounds = new Rectangle(26, 12, 640, 36);
         selection.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         selection.AutoEllipsis = true;
         selection.TextAlign = ContentAlignment.MiddleLeft;
         save.Text = "保存绑定";
-        save.Bounds = new Rectangle(726, 524, 122, 38);
+        save.Bounds = new Rectangle(850, 11, 124, 38);
         save.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
         Appearance.StyleButton(save, true);
-        var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(624, 524, 90, 38),
+        var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(750, 11, 90, 38),
             Anchor = AnchorStyles.Right | AnchorStyles.Bottom };
         Appearance.StyleButton(cancel);
         save.Click += delegate { SaveBinding(); };
-        Controls.AddRange(new Control[] { divider, selection, cancel, save });
+        footer.Controls.AddRange(new Control[] { selection, cancel, save });
+        Controls.AddRange(new Control[] { divider, footer });
         AcceptButton = save;
         CancelButton = cancel;
 
@@ -150,8 +154,7 @@ internal sealed class BindDialog : Form
         view.Bounds = new Rectangle(Point.Empty, panel.Size);
         view.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         view.AutoScroll = true;
-        Appearance.DarkScrollbars(view);
-        view.Padding = new Padding(1, 0, 12, 5);
+        view.Padding = new Padding(0, 0, 7, 5);
         view.SizeChanged += delegate { SizeGroupHeadings(view); };
         panel.Controls.Add(view);
     }
@@ -180,7 +183,7 @@ internal sealed class BindDialog : Form
             if (!isShortcut)
             {
                 var group = new Label { Text = source.Key, Size = new Size(184, 30),
-                    Font = new Font(Font, FontStyle.Bold), Margin = new Padding(0, 0, 0, 3),
+                    Font = new Font(Font, FontStyle.Bold), ForeColor = Appearance.Muted, Margin = new Padding(5, 0, 0, 3),
                     TextAlign = ContentAlignment.MiddleLeft };
                 view.Controls.Add(group);
             }
@@ -189,7 +192,7 @@ internal sealed class BindDialog : Form
                 bool matches = existing != null && game.Kind == existing.Kind &&
                     String.Equals(game.Target, existing.Target, StringComparison.OrdinalIgnoreCase);
                 var selected = matches ? existing : game;
-                var tile = new GameTile(selected, RenderArtwork(game));
+                var tile = new GameTile(selected, GameLibrary.CoverFor(game));
                 names.SetToolTip(tile, selected.Name);
                 tile.Click += delegate { SelectTile(tile, isShortcut); };
                 tile.DoubleClick += delegate { SelectTile(tile, isShortcut); SaveBinding(); };
@@ -226,51 +229,6 @@ internal sealed class BindDialog : Form
         selection.ForeColor = selected == null ? Appearance.Muted : Appearance.Ink;
     }
 
-    private static Bitmap RenderArtwork(GameBinding game)
-    {
-        var tile = new Bitmap(344, 188);
-        using (Graphics canvas = Graphics.FromImage(tile))
-        {
-            canvas.Clear(Appearance.Surface);
-            canvas.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            var path = game.ArtworkPath;
-            try
-            {
-                if (File.Exists(path))
-                {
-                    if (String.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        using (Icon icon = Icon.ExtractAssociatedIcon(path))
-                            if (icon != null)
-                            {
-                                canvas.DrawIcon(icon, new Rectangle((tile.Width - 72) / 2, (tile.Height - 72) / 2, 72, 72));
-                                return tile;
-                            }
-                    }
-                    else
-                    {
-                        using (Image cover = Image.FromFile(path))
-                        {
-                            double scale = Math.Min((double)tile.Width / cover.Width, (double)tile.Height / cover.Height);
-                            int width = (int)Math.Ceiling(cover.Width * scale);
-                            int height = (int)Math.Ceiling(cover.Height * scale);
-                            canvas.Clear(Appearance.Surface);
-                            canvas.DrawImage(cover, (tile.Width - width) / 2, (tile.Height - height) / 2, width, height);
-                        }
-                        return tile;
-                    }
-                }
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            catch (ArgumentException) { }
-            catch (OutOfMemoryException) { } // GDI+ also uses this for unreadable image files.
-            canvas.SmoothingMode = SmoothingMode.AntiAlias;
-            Appearance.DrawCartridge(canvas, new Rectangle((tile.Width - 54) / 2, (tile.Height - 68) / 2, 54, 68), Appearance.Muted);
-        }
-        return tile;
-    }
-
     private void Browse()
     {
         using (var picker = new OpenFileDialog { Title = "选择游戏快捷方式或启动程序",
@@ -292,7 +250,8 @@ internal sealed class BindDialog : Form
             var choice = discovered.Checked ? gameChoice : linkChoice;
             if (choice == null) return;
             var selected = choice.Game;
-            Game = new GameBinding { Name = selected.Name, Kind = selected.Kind, Target = selected.Target };
+            Game = new GameBinding { Name = selected.Name, Kind = selected.Kind, Target = selected.Target,
+                ArtworkPath = selected.ArtworkPath };
         }
         else
         {
@@ -306,90 +265,5 @@ internal sealed class BindDialog : Form
             Game = new GameBinding { Name = name, Kind = "shortcut", Target = target };
         }
         DialogResult = DialogResult.OK;
-    }
-}
-
-internal sealed class GameTile : Button
-{
-    private readonly Bitmap cover;
-    private bool selected;
-    private bool hovered;
-    public GameBinding Game { get; private set; }
-
-    public GameTile(GameBinding game, Bitmap cover)
-    {
-        Game = game;
-        this.cover = cover;
-        Text = game.Name;
-        AccessibleDescription = game.Source;
-        Size = new Size(184, 148);
-        Margin = new Padding(0, 0, 11, 12);
-        Appearance.StyleButton(this);
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-            ControlStyles.StandardDoubleClick, true);
-        MouseEnter += delegate { hovered = true; Invalidate(); };
-        MouseLeave += delegate { hovered = false; Invalidate(); };
-        GotFocus += delegate { Invalidate(); };
-        LostFocus += delegate { Invalidate(); };
-    }
-
-    public void SetSelected(bool value)
-    {
-        selected = value;
-        Invalidate();
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        var canvas = e.Graphics;
-        canvas.Clear(Appearance.Canvas);
-        canvas.SmoothingMode = SmoothingMode.AntiAlias;
-        canvas.InterpolationMode = InterpolationMode.HighQualityBicubic;
-        int inset = Math.Max(4, Width * 4 / 184);
-        var bounds = new Rectangle(1, 1, Width - 3, Height - 3);
-        var picture = new Rectangle(inset, inset, Width - 2 * inset, Height * 103 / 148);
-        using (var shape = Appearance.Rounded(bounds, inset + 4))
-        using (var fill = new SolidBrush(selected ? Appearance.Highlight : Appearance.Surface))
-        using (var stroke = new Pen(selected || hovered ? Appearance.Accent : Appearance.Line, selected ? 2 : 1))
-        {
-            canvas.FillPath(fill, shape);
-            canvas.DrawPath(stroke, shape);
-        }
-        var state = canvas.Save();
-        using (var clip = Appearance.Rounded(picture, inset - 2))
-            canvas.SetClip(clip);
-        double scale = Math.Max((double)picture.Width / cover.Width, (double)picture.Height / cover.Height);
-        int width = (int)Math.Ceiling(cover.Width * scale);
-        int height = (int)Math.Ceiling(cover.Height * scale);
-        canvas.DrawImage(cover, picture.Left + (picture.Width - width) / 2, picture.Top + (picture.Height - height) / 2, width, height);
-        canvas.Restore(state);
-
-        var text = new Rectangle(inset + 8, picture.Bottom + 3, picture.Width - 16, Height - picture.Bottom - 7);
-        TextRenderer.DrawText(canvas, Game.Name, Font, text, Appearance.Ink,
-            TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-        if (selected)
-        {
-            int markSize = Height * 22 / 148;
-            var mark = new Rectangle(picture.Right - markSize - 5, picture.Top + 5, markSize, markSize);
-            using (var badge = new SolidBrush(Appearance.Accent))
-            using (var pen = new Pen(Appearance.Canvas, Math.Max(2, markSize / 10f)))
-            {
-                canvas.FillEllipse(badge, mark);
-                canvas.DrawLines(pen, new[] { new Point(mark.Left + markSize / 4, mark.Top + markSize / 2),
-                    new Point(mark.Left + markSize * 4 / 9, mark.Top + markSize * 7 / 10),
-                    new Point(mark.Left + markSize * 3 / 4, mark.Top + markSize / 3) });
-            }
-        }
-        if (Focused && ShowFocusCues)
-        {
-            bounds.Inflate(-4, -4);
-            ControlPaint.DrawFocusRectangle(canvas, bounds, Appearance.Ink, Appearance.Canvas);
-        }
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing) cover.Dispose();
-        base.Dispose(disposing);
     }
 }

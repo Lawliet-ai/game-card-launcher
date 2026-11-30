@@ -1,48 +1,30 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 internal static class Appearance
 {
-    public static readonly Color Canvas = Color.FromArgb(17, 19, 22);
-    public static readonly Color Surface = Color.FromArgb(26, 29, 34);
-    public static readonly Color Ink = Color.FromArgb(242, 244, 247);
-    public static readonly Color Muted = Color.FromArgb(173, 181, 192);
-    public static readonly Color Line = Color.FromArgb(54, 60, 69);
-    public static readonly Color Accent = Color.FromArgb(199, 247, 97);
-    public static readonly Color Highlight = Color.FromArgb(41, 52, 33);
-    public static readonly Color Online = Accent;
-    public static readonly Color Offline = Color.FromArgb(255, 194, 131);
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-
-    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
-    private static extern int SetWindowTheme(IntPtr window, string application, string idList);
-
-    public static void DarkScrollbars(Control control)
-    {
-        control.HandleCreated += delegate { SetWindowTheme(control.Handle, "DarkMode_Explorer", null); };
-    }
-
-    public static void DarkCaption(Form form)
-    {
-        // DWMWA_USE_IMMERSIVE_DARK_MODE. Windows versions that lack it retain their native caption.
-        int enabled = 1;
-        DwmSetWindowAttribute(form.Handle, 20, ref enabled, sizeof(int));
-    }
+    public static readonly Color Canvas = Color.FromArgb(246, 241, 229);
+    public static readonly Color Surface = Color.FromArgb(255, 250, 240);
+    public static readonly Color Ink = Color.FromArgb(33, 43, 67);
+    public static readonly Color Muted = Color.FromArgb(86, 95, 113);
+    public static readonly Color Line = Color.FromArgb(222, 214, 197);
+    public static readonly Color Accent = Color.FromArgb(41, 71, 201);
+    public static readonly Color Highlight = Color.FromArgb(231, 235, 252);
+    public static readonly Color Online = Color.FromArgb(40, 112, 83);
+    public static readonly Color Offline = Color.FromArgb(129, 80, 33);
+    public static readonly Color OnAccent = Color.FromArgb(255, 253, 248);
 
     public static void StyleButton(ButtonBase button, bool primary = false)
     {
         button.UseVisualStyleBackColor = false;
         button.FlatStyle = FlatStyle.Flat;
         button.FlatAppearance.BorderColor = primary ? Accent : Line;
-        button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(218, 255, 134) : Color.FromArgb(39, 43, 50);
-        button.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(177, 220, 82) : Highlight;
+        button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(52, 82, 214) : Highlight;
+        button.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(30, 53, 157) : Highlight;
         button.BackColor = primary ? Accent : Surface;
-        button.ForeColor = primary ? Canvas : Ink;
+        button.ForeColor = primary ? OnAccent : Ink;
         if (primary)
             button.EnabledChanged += delegate
             {
@@ -57,12 +39,17 @@ internal static class Appearance
         tab.Bounds = bounds;
         tab.Appearance = System.Windows.Forms.Appearance.Button;
         tab.TextAlign = ContentAlignment.MiddleCenter;
-        StyleButton(tab);
+        StyleButton(tab, true);
         tab.FlatAppearance.BorderSize = 0;
-        tab.FlatAppearance.CheckedBackColor = Highlight;
-        tab.BackColor = Canvas;
-        tab.ForeColor = Muted;
-        tab.CheckedChanged += delegate { tab.ForeColor = tab.Checked ? Accent : Muted; };
+        tab.FlatAppearance.CheckedBackColor = Accent;
+        tab.ForeColor = Color.FromArgb(230, 235, 255);
+        tab.CheckedChanged += delegate { tab.Invalidate(); };
+        tab.Paint += delegate(object sender, PaintEventArgs e)
+        {
+            if (!tab.Checked) return;
+            using (var pen = new Pen(Color.FromArgb(255, 219, 129), 2))
+                e.Graphics.DrawLine(pen, 10, tab.Height - 2, tab.Width - 10, tab.Height - 2);
+        };
     }
 
     public static GraphicsPath Rounded(Rectangle bounds, int radius)
