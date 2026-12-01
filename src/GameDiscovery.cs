@@ -13,14 +13,15 @@ internal static partial class GameLibrary
     {
         var games = InstalledSteamGames();
         AddEpicGames(games);
+        AddTencentGames(games);
         AddWindowsShortcuts(games);
-        return games.OrderBy(game => game.Kind == "shortcut")
+        return games.OrderBy(game => game.Kind == "tencent" || game.Kind == "wegame" ? 0 : game.Kind == "shortcut" ? 2 : 1)
             .ThenBy(game => game.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public static string CoverFor(GameBinding game)
     {
-        if (game.Kind == "shortcut")
+        if (game.Kind == "shortcut" || game.Kind == "tencent" || game.Kind == "wegame")
             return CoverBeside(game.Target) ?? game.ArtworkPath ?? ShortcutCover(game.Target);
         if (File.Exists(game.ArtworkPath)) return game.ArtworkPath;
         if (game.Kind == "steam" && Regex.IsMatch(game.Target ?? "", @"\A[0-9]+\z"))

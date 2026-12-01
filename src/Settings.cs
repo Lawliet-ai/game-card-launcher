@@ -22,6 +22,8 @@ internal sealed class GameBinding
             {
                 case "steam": return "Steam";
                 case "epic": return "Epic Games";
+                case "tencent": return "腾讯游戏 · 独立登录";
+                case "wegame": return "WeGame";
                 default: return "快捷方式";
             }
         }
@@ -186,7 +188,8 @@ internal static partial class GameLibrary
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
             return;
         }
-        if (game.Kind != "shortcut") throw new InvalidOperationException("此启动类型无法识别。");
+        if (game.Kind != "shortcut" && game.Kind != "tencent" && game.Kind != "wegame")
+            throw new InvalidOperationException("此启动类型无法识别。");
         string extension = Path.GetExtension(game.Target).ToLowerInvariant();
         if (!File.Exists(game.Target)) throw new FileNotFoundException("启动文件已移动或删除，请重新选择。");
         if (extension != ".lnk" && extension != ".url" && extension != ".exe")

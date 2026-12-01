@@ -429,6 +429,8 @@ internal sealed class MainWindow : Form
         {
             GameLibrary.Launch(game);
             string message = trigger + "启动请求已发送 · " + game.Name;
+            if (game.Kind == "wegame") message += "（如停在 WeGame，请在游戏库点击启动）";
+            if (game.Kind == "tencent") message += "（独立登录）";
             ShowNotice(message);
             Settings.Log(message);
             if (!Visible) tray.ShowBalloonTip(2200, Text, message, ToolTipIcon.Info);

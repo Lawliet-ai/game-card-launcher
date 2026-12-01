@@ -60,7 +60,7 @@ internal sealed class BindDialog : Form
         ConfigureGallery(linksPanel, links);
         var current = PopulateGallery(existing);
         if (games.Controls.Count == 0)
-            games.Controls.Add(MutedLabel("暂未发现 Steam 或 Epic Games 游戏。可查看「Windows 快捷方式」。", 0, 0));
+            games.Controls.Add(MutedLabel("暂未发现已安装的游戏。可查看「Windows 快捷方式」。", 0, 0));
         linksPanel.Controls.Add(MutedLabel(links.Controls.Count == 0 ? "没有可用的快捷方式。可以切到「手动添加」。" :
             "此处列出桌面和开始菜单的快捷方式。", 0, 3));
         links.Top = 30;
@@ -171,12 +171,14 @@ internal sealed class BindDialog : Form
     {
         GameTile current = null;
         var installed = GameLibrary.DiscoverGames();
-        if (existing != null && (existing.Kind == "steam" || existing.Kind == "epic") &&
-            !installed.Any(game => game.Kind == existing.Kind && game.Target == existing.Target))
+        if (existing != null && existing.Kind != "shortcut" &&
+            !installed.Any(game => game.Kind == existing.Kind &&
+                String.Equals(game.Target, existing.Target, StringComparison.OrdinalIgnoreCase)))
             installed.Insert(0, existing);
         games.SuspendLayout();
         links.SuspendLayout();
-        foreach (var source in installed.GroupBy(game => game.Source))
+        foreach (var source in installed.GroupBy(game =>
+            game.Kind == "tencent" || game.Kind == "wegame" ? "腾讯游戏 / WeGame" : game.Source))
         {
             bool isShortcut = source.Key == "快捷方式";
             var view = isShortcut ? links : games;
@@ -225,7 +227,8 @@ internal sealed class BindDialog : Form
         var selected = discovered.Checked ? gameChoice : linkChoice;
         bool manual = shortcut.Checked;
         save.Enabled = manual ? !String.IsNullOrWhiteSpace(shortcutName.Text) && shortcutPath.Text.Length > 0 : selected != null;
-        selection.Text = manual ? "" : selected == null ? "请选择一个游戏" : "已选   " + selected.Game.Name;
+        selection.Text = manual ? "" : selected == null ? "请选择一个游戏" :
+            "已选   " + selected.Game.Name + "  ·  " + selected.Game.Source;
         selection.ForeColor = selected == null ? Appearance.Muted : Appearance.Ink;
     }
 
