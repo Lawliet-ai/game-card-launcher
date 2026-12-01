@@ -1,19 +1,40 @@
 # 游戏卡带助手
 
+**简体中文** · [English](README.en.md)
+
 这是晓琦的 **3D 打印 NFC 游戏卡带套件**的 Windows 配套软件。打印卡带和接收器外壳，在卡带里埋入 NFC 薄贴片，把读写板装进接收器。软件里绑好游戏后，把卡带插入接收器，就会发出启动请求。
 
-![O 款 NFC 接收器与 3D 打印游戏卡带](assets/receiver-and-cartridge.jpg)
-
-*按定稿 3D 模型渲染。图中 63 mm 宽的三角洲行动卡带已对齐并部分插入接收器。*
+![多款 3D 打印游戏卡带实拍](assets/gallery/printed-cartridge-lineup.jpg)
 
 ## 下载
 
 [下载 Windows 便携版 ZIP](https://github.com/Lawliet-ai/game-card-launcher/releases/latest/download/GameCardLauncher-Windows.zip) · [查看发布记录](https://github.com/Lawliet-ai/game-card-launcher/releases)
 
+## 图集
+
+<table>
+<tr>
+<td width="36%"><a href="assets/gallery/printed-cartridge-close-up.jpg"><img src="assets/gallery/printed-cartridge-close-up.jpg" alt="Apex Legends、PUBG 等卡带实拍特写"></a></td>
+<td width="64%"><a href="assets/receiver-and-cartridge.jpg"><img src="assets/receiver-and-cartridge.jpg" alt="O 款接收器与三角洲行动卡带的定稿模型渲染"></a><br><a href="assets/gallery/thin-nfc-cartridge-designs.jpg"><img src="assets/gallery/thin-nfc-cartridge-designs.jpg" alt="潜水员戴夫、三角洲行动和英雄联盟的薄贴片卡带配色预览"></a></td>
+</tr>
+<tr>
+<td>卡带特写 · 实拍</td>
+<td>O 款接收器和三角洲行动卡带 · 定稿模型渲染<br>三款薄 NFC 贴片卡带 · 配色预览</td>
+</tr>
+</table>
+
+![27 款游戏卡带设计总览](assets/gallery/27-cartridge-catalog.jpg)
+
 ## 视频
 
-- **O 款接收器插卡概念演示**。约 12 秒，展示插卡方式。片尾游戏画面为合成演示。[下载视频](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/o-dock-insert-concept.mp4)
-- **26 款卡带实物照片剪辑**。约 8 秒，展示卡带的正面、侧边和背面，片尾用定稿图补齐系列。[下载视频](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/26-game-cartridges-showcase.mp4)
+点击缩略图或标题下载 MP4。
+
+| 接收器 | 卡带 |
+| :---: | :---: |
+| [<img src="assets/gallery/video-insert.jpg" width="160" alt="插卡启动概念片预览">](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/o-dock-insert-concept.mp4) | [<img src="assets/gallery/video-showcase.jpg" width="160" alt="卡带实物剪辑预览">](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/26-game-cartridges-showcase.mp4) |
+| [O 款接收器插卡概念演示](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/o-dock-insert-concept.mp4)<br>约 12 秒，片尾游戏画面为合成。 | [26 款卡带实物剪辑](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/26-game-cartridges-showcase.mp4)<br>约 8 秒，实拍正面、侧边和背面，片尾为系列渲染。 |
+| [<img src="assets/gallery/video-assembly.jpg" width="160" alt="接收器拆解动画预览">](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/o-dock-exploded-assembly.mp4) | [<img src="assets/gallery/video-lineup.jpg" width="160" alt="26 款卡带桌面动画预览">](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/26-cartridges-tabletop-animation.mp4) |
+| [O 款接收器拆解与装配](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/o-dock-exploded-assembly.mp4)<br>约 11 秒，展示上盖、读写板和底壳。 | [26 款卡带桌面陈列动画](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/26-cartridges-tabletop-animation.mp4)<br>约 8 秒，展示整套卡带依次落位。 |
 
 ## 打印模型
 
@@ -61,4 +82,6 @@
 
 ## 许可证
 
-软件源码采用 [MIT 许可证](LICENSE)。配图、视频、游戏封面和商标的权利归各自权利人所有，3D 打印模型以 MakerWorld 作品页标注的许可为准。
+软件源码和本项目有权授权的原创素材采用 [0BSD 许可证](LICENSE)。可以免费或收费使用、修改、复制和再发行，包括商用。无需署名，也无需保留许可声明。
+
+游戏封面、商标、游戏画面和其他第三方素材的权利归各自权利人所有。配套 3D 打印模型以 MakerWorld 作品页的许可为准。
