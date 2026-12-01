@@ -57,14 +57,51 @@ internal sealed class GameTile : Button
         float outerWidth = CartridgeProfile.Width * scale;
         float outerHeight = CartridgeProfile.Height * scale;
         var frame = new RectangleF((Width - outerWidth) / 2 - 2, inset, outerWidth, outerHeight);
+        if (selected)
+        {
+            PaintUnderglow(canvas, frame);
+            frame.Y -= Math.Max(4, outerHeight / 42);
+        }
+        else if (hovered) frame.Y -= 2;
         PaintCartridge(canvas, frame);
 
         var name = new Rectangle(2, Height - nameHeight, Width - 4, nameHeight);
-        TextRenderer.DrawText(canvas, Game.Name, Font, name, selected ? Appearance.Accent : Appearance.Ink,
+        TextRenderer.DrawText(canvas, Game.Name, Font, name, selected ? Color.FromArgb(120, 67, 21) : Appearance.Ink,
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
             TextFormatFlags.NoPrefix | TextFormatFlags.HorizontalCenter);
         if (Focused && ShowFocusCues)
             ControlPaint.DrawFocusRectangle(canvas, new Rectangle(1, 1, Width - 2, Height - 2), Appearance.Ink, Appearance.Canvas);
+    }
+
+    private static void PaintUnderglow(Graphics canvas, RectangleF frame)
+    {
+        float center = frame.Left + frame.Width / 2;
+        float height = Math.Max(24, frame.Width / 4);
+        float y = frame.Bottom + 2;
+        var spread = new RectangleF(frame.Left - 10, y - height / 2, frame.Width + 20, height);
+        using (var pool = new GraphicsPath())
+        {
+            pool.AddEllipse(spread);
+            using (var glow = new PathGradientBrush(pool))
+            {
+                glow.CenterColor = Color.FromArgb(242, 255, 164, 28);
+                glow.SurroundColors = new[] { Color.FromArgb(0, 255, 176, 48) };
+                glow.FocusScales = new PointF(.38f, .08f);
+                canvas.FillPath(glow, pool);
+            }
+        }
+
+        var light = new RectangleF(center - frame.Width * .34f, y - 2, frame.Width * .68f, 4);
+        using (var strip = new LinearGradientBrush(light, Color.Transparent, Color.Transparent, LinearGradientMode.Horizontal))
+        {
+            strip.InterpolationColors = new ColorBlend
+            {
+                Positions = new[] { 0f, .22f, .45f, .55f, .78f, 1f },
+                Colors = new[] { Color.Transparent, Color.FromArgb(180, 255, 198, 76), Color.FromArgb(255, 250, 225),
+                    Color.FromArgb(255, 250, 225), Color.FromArgb(180, 255, 198, 76), Color.Transparent }
+            };
+            canvas.FillEllipse(strip, light);
+        }
     }
 
     private void PaintCartridge(Graphics canvas, RectangleF frame)
@@ -79,7 +116,7 @@ internal sealed class GameTile : Button
         canvas.ScaleTransform(frame.Width / CartridgeProfile.Width, frame.Height / CartridgeProfile.Height);
 
         using (var path = CartridgeProfile.ShellPath())
-        using (var shadow = new SolidBrush(Color.FromArgb(216, 204, 182)))
+        using (var shadow = new SolidBrush(selected ? Color.FromArgb(95, 175, 115, 49) : Color.FromArgb(216, 204, 182)))
         using (var side = new SolidBrush(Color.FromArgb(159, 21, 26)))
         using (var front = new SolidBrush(CartridgeProfile.Shell))
         {
@@ -91,9 +128,6 @@ internal sealed class GameTile : Button
             canvas.TranslateTransform(CartridgeProfile.Depth * .35f, CartridgeProfile.Depth * .7f);
             canvas.FillPath(side, path);
             canvas.Restore(offset);
-            if (selected || hovered)
-                using (var pen = new Pen(Appearance.Accent, selected ? 2.3f : 1.4f))
-                    canvas.DrawPath(pen, path);
             canvas.FillPath(front, path);
             PaintImage(canvas, CartridgeProfile.Artwork);
             using (var header = CartridgeProfile.HeaderPath())

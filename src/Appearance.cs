@@ -30,9 +30,8 @@ internal static class Appearance
     {
         panel.Paint += delegate(object sender, PaintEventArgs e)
         {
-            int y = bottom ? panel.Height - 2 : 0;
-            using (var shadow = new Pen(Line)) e.Graphics.DrawLine(shadow, 0, y, panel.Width, y);
-            using (var light = new Pen(Color.White)) e.Graphics.DrawLine(light, 0, y + 1, panel.Width, y + 1);
+            int y = bottom ? panel.Height - 1 : 0;
+            using (var rule = new Pen(Line)) e.Graphics.DrawLine(rule, 0, y, panel.Width, y);
         };
     }
 
