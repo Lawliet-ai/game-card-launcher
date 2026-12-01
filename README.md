@@ -38,8 +38,8 @@
 
 ## 打印模型
 
-卡带和接收器的打印文件将在 **MakerWorld** 发布。这里会分别列出「O 款 NFC 接收器」和「游戏卡带合集」的作品页。
-<!-- MakerWorld 上架后，把上方文案替换为对应作品页链接。 -->
+- [开玩卡带合集（MakerWorld）](https://makerworld.com.cn/zh/models/3374221-kai-wan-qia-dai-ba-dian-nao-you-xi-zuo-cheng-shi-t#profileId-3993636)
+- [开玩卡带 O 款 NFC 接收器（MakerWorld）](https://makerworld.com.cn/zh/models/3373919-kai-wan-qia-dai-nfc-you-xi-qia-dai-jie-shou-qi#profileId-3993202)
 
 想做能启动游戏的卡带，请选择带 **NFC 挖槽和打印暂停**的盘。切片按模型说明设置，打印暂停后把薄贴片放进槽里、压平，再继续封口。卡带成品尺寸为 **63 × 93.5 × 2.4 mm**。
 

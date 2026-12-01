@@ -40,8 +40,8 @@ Click a thumbnail or title to download the MP4.
 
 ## 3D printing files
 
-The O-series NFC reader enclosure and the game cartridge collection will each have a project page on **MakerWorld**. Links will appear here once the models are published.
-<!-- Add the two MakerWorld project links here after publication. -->
+- [PlayCart cartridge collection on MakerWorld](https://makerworld.com.cn/zh/models/3374221-kai-wan-qia-dai-ba-dian-nao-you-xi-zuo-cheng-shi-t#profileId-3993636)
+- [PlayCart O-series NFC reader enclosure on MakerWorld](https://makerworld.com.cn/zh/models/3373919-kai-wan-qia-dai-nfc-you-xi-qia-dai-jie-shou-qi#profileId-3993202)
 
 For cartridges that launch games, choose a print plate with an **NFC recess and a print pause**. Follow the model's slicing instructions. When the print pauses, lay the thin NFC tag flat in the recess and resume to seal it. A finished cartridge measures **63 × 93.5 × 2.4 mm**.
 
