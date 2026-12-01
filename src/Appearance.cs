@@ -16,40 +16,37 @@ internal static class Appearance
     public static readonly Color Offline = Color.FromArgb(129, 80, 33);
     public static readonly Color OnAccent = Color.FromArgb(255, 253, 248);
 
-    public static void StyleButton(ButtonBase button, bool primary = false)
+    public static ContextMenuStrip CreateMenu()
     {
-        button.UseVisualStyleBackColor = false;
-        button.FlatStyle = FlatStyle.Flat;
-        button.FlatAppearance.BorderColor = primary ? Accent : Line;
-        button.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(52, 82, 214) : Highlight;
-        button.FlatAppearance.MouseDownBackColor = primary ? Color.FromArgb(30, 53, 157) : Highlight;
-        button.BackColor = primary ? Accent : Surface;
-        button.ForeColor = primary ? OnAccent : Ink;
-        if (primary)
-            button.EnabledChanged += delegate
-            {
-                button.BackColor = button.Enabled ? Accent : Line;
-                button.FlatAppearance.BorderColor = button.BackColor;
-            };
+        return new ContextMenuStrip
+        {
+            BackColor = Surface,
+            ForeColor = Ink,
+            Renderer = new ToolStripProfessionalRenderer(new ConsoleMenuColors()) { RoundedEdges = false }
+        };
     }
 
-    public static void StyleTab(RadioButton tab, string text, Rectangle bounds)
+    public static void DrawSeam(Control panel, bool bottom = false)
     {
-        tab.Text = text;
-        tab.Bounds = bounds;
-        tab.Appearance = System.Windows.Forms.Appearance.Button;
-        tab.TextAlign = ContentAlignment.MiddleCenter;
-        StyleButton(tab, true);
-        tab.FlatAppearance.BorderSize = 0;
-        tab.FlatAppearance.CheckedBackColor = Accent;
-        tab.ForeColor = Color.FromArgb(230, 235, 255);
-        tab.CheckedChanged += delegate { tab.Invalidate(); };
-        tab.Paint += delegate(object sender, PaintEventArgs e)
+        panel.Paint += delegate(object sender, PaintEventArgs e)
         {
-            if (!tab.Checked) return;
-            using (var pen = new Pen(Color.FromArgb(255, 219, 129), 2))
-                e.Graphics.DrawLine(pen, 10, tab.Height - 2, tab.Width - 10, tab.Height - 2);
+            int y = bottom ? panel.Height - 2 : 0;
+            using (var shadow = new Pen(Line)) e.Graphics.DrawLine(shadow, 0, y, panel.Width, y);
+            using (var light = new Pen(Color.White)) e.Graphics.DrawLine(light, 0, y + 1, panel.Width, y + 1);
         };
+    }
+
+    private sealed class ConsoleMenuColors : ProfessionalColorTable
+    {
+        public override Color ToolStripDropDownBackground { get { return Surface; } }
+        public override Color ImageMarginGradientBegin { get { return Canvas; } }
+        public override Color ImageMarginGradientMiddle { get { return Canvas; } }
+        public override Color ImageMarginGradientEnd { get { return Canvas; } }
+        public override Color MenuBorder { get { return Line; } }
+        public override Color MenuItemBorder { get { return Accent; } }
+        public override Color MenuItemSelected { get { return Highlight; } }
+        public override Color SeparatorDark { get { return Line; } }
+        public override Color SeparatorLight { get { return Surface; } }
     }
 
     public static GraphicsPath Rounded(Rectangle bounds, int radius)

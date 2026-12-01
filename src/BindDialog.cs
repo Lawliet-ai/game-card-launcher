@@ -6,9 +6,9 @@ using System.Windows.Forms;
 
 internal sealed class BindDialog : Form
 {
-    private readonly RadioButton discovered = new RadioButton();
-    private readonly RadioButton windowsShortcuts = new RadioButton();
-    private readonly RadioButton shortcut = new RadioButton();
+    private readonly ConsoleTab discovered = new ConsoleTab();
+    private readonly ConsoleTab windowsShortcuts = new ConsoleTab();
+    private readonly ConsoleTab shortcut = new ConsoleTab();
     private readonly FlowLayoutPanel games = new FlowLayoutPanel();
     private readonly FlowLayoutPanel links = new FlowLayoutPanel();
     private readonly TextBox shortcutPath = new TextBox();
@@ -17,7 +17,7 @@ internal sealed class BindDialog : Form
     private readonly Panel linksPanel = new Panel();
     private readonly Panel shortcutPanel = new Panel();
     private readonly Label selection = new Label();
-    private readonly Button save = new Button();
+    private readonly ConsoleButton save = new ConsoleButton();
     private readonly ToolTip names = new ToolTip();
     private GameTile gameChoice;
     private GameTile linkChoice;
@@ -37,13 +37,16 @@ internal sealed class BindDialog : Form
         AutoScaleMode = AutoScaleMode.Dpi;
 
         var heading = new Panel { Dock = DockStyle.Top, Height = 86, BackColor = Appearance.Accent };
-        var title = LabelAt("挑一张封面", 28, 20);
+        var title = LabelAt("挑一张卡带", 28, 20);
         title.Font = new Font(Font.FontFamily, 23, FontStyle.Bold);
         title.ForeColor = Appearance.OnAccent;
         heading.Width = ClientSize.Width;
-        Appearance.StyleTab(discovered, "已安装", new Rectangle(648, 27, 76, 33));
-        Appearance.StyleTab(windowsShortcuts, "Windows 快捷方式", new Rectangle(732, 27, 148, 33));
-        Appearance.StyleTab(shortcut, "手动添加", new Rectangle(888, 27, 84, 33));
+        discovered.Text = "已安装";
+        discovered.Bounds = new Rectangle(623, 24, 83, 40);
+        windowsShortcuts.Text = "Windows 快捷方式";
+        windowsShortcuts.Bounds = new Rectangle(715, 24, 154, 40);
+        shortcut.Text = "手动添加";
+        shortcut.Bounds = new Rectangle(878, 24, 94, 40);
         discovered.Anchor = windowsShortcuts.Anchor = shortcut.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         heading.Controls.AddRange(new Control[] { title, discovered, windowsShortcuts, shortcut });
         Controls.Add(heading);
@@ -82,13 +85,12 @@ internal sealed class BindDialog : Form
         shortcutPath.BackColor = Appearance.Surface;
         shortcutPath.ForeColor = Appearance.Ink;
         shortcutPath.TextChanged += delegate { if (shortcut.Checked) UpdateSelection(); };
-        var browse = new Button { Text = "选择文件…", Bounds = new Rectangle(510, 168, 112, 36) };
-        Appearance.StyleButton(browse);
+        var browse = new ConsoleButton { Text = "选择文件…", Bounds = new Rectangle(510, 168, 112, 36) };
         browse.Click += delegate { Browse(); };
         shortcutPanel.Controls.AddRange(new Control[] { shortcutPath, browse });
 
-        var divider = new Panel { BackColor = Appearance.Line, Dock = DockStyle.Bottom, Height = 1 };
         var footer = new Panel { BackColor = Appearance.Surface, Dock = DockStyle.Bottom, Height = 62, Width = ClientSize.Width };
+        Appearance.DrawSeam(footer);
         selection.Bounds = new Rectangle(26, 12, 640, 36);
         selection.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
         selection.AutoEllipsis = true;
@@ -96,13 +98,12 @@ internal sealed class BindDialog : Form
         save.Text = "保存绑定";
         save.Bounds = new Rectangle(850, 11, 124, 38);
         save.Anchor = AnchorStyles.Right | AnchorStyles.Bottom;
-        Appearance.StyleButton(save, true);
-        var cancel = new Button { Text = "取消", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(750, 11, 90, 38),
+        save.Primary = true;
+        var cancel = new ConsoleButton { Text = "取消", DialogResult = DialogResult.Cancel, Bounds = new Rectangle(750, 11, 90, 38),
             Anchor = AnchorStyles.Right | AnchorStyles.Bottom };
-        Appearance.StyleButton(cancel);
         save.Click += delegate { SaveBinding(); };
         footer.Controls.AddRange(new Control[] { selection, cancel, save });
-        Controls.AddRange(new Control[] { divider, footer });
+        Controls.Add(footer);
         AcceptButton = save;
         CancelButton = cancel;
 
@@ -194,7 +195,7 @@ internal sealed class BindDialog : Form
                 bool matches = existing != null && game.Kind == existing.Kind &&
                     String.Equals(game.Target, existing.Target, StringComparison.OrdinalIgnoreCase);
                 var selected = matches ? existing : game;
-                var tile = new GameTile(selected, GameLibrary.CoverFor(game));
+                var tile = new GameTile(selected, GameLibrary.CoverFor(game), compact: true);
                 names.SetToolTip(tile, selected.Name);
                 tile.Click += delegate { SelectTile(tile, isShortcut); };
                 tile.DoubleClick += delegate { SelectTile(tile, isShortcut); SaveBinding(); };

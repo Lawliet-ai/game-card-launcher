@@ -44,14 +44,14 @@ internal sealed class MainWindow : Form
     private readonly Label cardCount = new Label();
     private readonly Label cardName = new Label();
     private readonly Label cardDetails = new Label();
-    private readonly Button ports = new Button();
-    private readonly ContextMenuStrip portMenu = new ContextMenuStrip();
+    private readonly ConsoleButton ports = new ConsoleButton();
+    private readonly ContextMenuStrip portMenu = Appearance.CreateMenu();
     private readonly Label readerStatus = new Label();
     private readonly Label notice = new Label();
-    private readonly Button bind = new Button();
-    private readonly Button edit = new Button();
-    private readonly Button remove = new Button();
-    private readonly Button test = new Button();
+    private readonly ConsoleButton bind = new ConsoleButton();
+    private readonly ConsoleButton edit = new ConsoleButton();
+    private readonly ConsoleButton remove = new ConsoleButton();
+    private readonly ConsoleButton test = new ConsoleButton();
     private readonly System.Windows.Forms.Timer activate = new System.Windows.Forms.Timer();
     private NfcReader reader;
     private bool startHidden;
@@ -87,6 +87,7 @@ internal sealed class MainWindow : Form
 
         var header = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Appearance.Surface, ColumnCount = 3,
             RowCount = 1, Margin = Padding.Empty, Padding = new Padding(30, 0, 30, 0) };
+        Appearance.DrawSeam(header, bottom: true);
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 254));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 122));
@@ -132,6 +133,7 @@ internal sealed class MainWindow : Form
 
         var controls = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Appearance.Surface, ColumnCount = 2, RowCount = 1,
             Padding = new Padding(34, 0, 30, 0), Margin = Padding.Empty };
+        Appearance.DrawSeam(controls);
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         controls.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         controls.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -174,16 +176,14 @@ internal sealed class MainWindow : Form
         footer.Controls.Add(new Label { Text = "串口", AutoSize = true, Margin = new Padding(0, 7, 10, 0), ForeColor = Appearance.Muted });
         ports.Size = new Size(145, 29);
         ports.Margin = Padding.Empty;
-        Appearance.StyleButton(ports);
-        portMenu.BackColor = Appearance.Surface;
-        portMenu.ForeColor = Appearance.Ink;
         ports.Click += delegate
         {
             RebuildPorts();
             portMenu.Show(ports, new Point(0, ports.Height + 4));
         };
         footer.Controls.Add(ports);
-        var auto = new CheckBox { Text = "登录 Windows 后自动启动", AutoSize = true, Checked = Settings.AutoStart, Margin = new Padding(20,5,0,0) };
+        var auto = new ConsoleToggle { Text = "登录 Windows 后自动启动", Size = new Size(240, 29),
+            Checked = Settings.AutoStart, Margin = new Padding(20, 0, 0, 0) };
         auto.CheckedChanged += delegate
         {
             try { Settings.AutoStart = auto.Checked; }
@@ -192,7 +192,7 @@ internal sealed class MainWindow : Form
         footer.Controls.Add(auto);
         root.Controls.Add(footer, 0, 5);
 
-        var menu = new ContextMenuStrip();
+        var menu = Appearance.CreateMenu();
         menu.Items.Add("打开游戏卡带助手", null, delegate { ShowWindow(); });
         menu.Items.Add("绑定新卡", null, delegate { ShowWindow(); if (!awaitingCard) ToggleBind(); });
         menu.Items.Add(new ToolStripSeparator());
@@ -241,12 +241,12 @@ internal sealed class MainWindow : Form
         }
     }
 
-    private static void ConfigureButton(Button button, string label, int width, EventHandler handler, bool primary = false)
+    private static void ConfigureButton(ConsoleButton button, string label, int width, EventHandler handler, bool primary = false)
     {
         button.Text = label;
         button.Size = new Size(width, 38);
         button.Margin = new Padding(0, 0, 8, 0);
-        Appearance.StyleButton(button, primary);
+        button.Primary = primary;
         button.Click += handler;
     }
 
@@ -309,7 +309,7 @@ internal sealed class MainWindow : Form
         var tilts = new[] { -3f, -2f, 3f };
         foreach (GameBinding binding in settings.Bindings.OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase))
         {
-            var tile = new GameTile(binding, GameLibrary.CoverFor(binding), true, tilts[index++ % tilts.Length]);
+            var tile = new GameTile(binding, GameLibrary.CoverFor(binding), tilt: tilts[index++ % tilts.Length]);
             tile.Click += delegate { SelectCard(tile); };
             tile.DoubleClick += delegate { EditBinding(tile.Game.Uid); };
             cartridges.Controls.Add(tile);

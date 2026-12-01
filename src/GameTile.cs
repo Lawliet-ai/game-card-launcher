@@ -7,24 +7,24 @@ using System.Windows.Forms;
 internal sealed class GameTile : Button
 {
     private readonly string artworkPath;
-    private readonly bool cartridge;
+    private readonly bool compact;
     private readonly float tilt;
     private Bitmap cover;
     private bool selected;
     private bool hovered;
     public GameBinding Game { get; private set; }
 
-    public GameTile(GameBinding game, string artworkPath, bool cartridge = false, float tilt = 0)
+    public GameTile(GameBinding game, string artworkPath, bool compact = false, float tilt = 0)
     {
         Game = game;
         this.artworkPath = artworkPath;
-        this.cartridge = cartridge;
+        this.compact = compact;
         this.tilt = tilt;
         Text = game.Name;
         AccessibleDescription = game.Source;
-        Size = cartridge ? new Size(190, 292) : new Size(140, 237);
-        Margin = cartridge ? new Padding(14, 4, 14, 12) : new Padding(0, 0, 13, 11);
-        Appearance.StyleButton(this);
+        Size = compact ? new Size(140, 237) : new Size(190, 292);
+        Margin = compact ? new Padding(0, 0, 13, 11) : new Padding(14, 4, 14, 12);
+        FlatStyle = FlatStyle.Flat;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
             ControlStyles.StandardDoubleClick, true);
         MouseEnter += delegate { hovered = true; Invalidate(); };
@@ -49,19 +49,19 @@ internal sealed class GameTile : Button
         canvas.InterpolationMode = InterpolationMode.HighQualityBicubic;
         if (cover == null) cover = LoadCover(artworkPath);
 
-        int inset = Math.Max(4, Width / (cartridge ? 10 : 25));
+        int inset = Math.Max(9, Width / (compact ? 12 : 10));
         int nameHeight = Math.Max(23, Font.Height + 9);
-        int outerHeight = Height - nameHeight - inset - (cartridge ? 7 : 0);
-        int outerWidth = Math.Min(Width - 2 * inset, outerHeight * (cartridge ? 100 : 67) / (cartridge ? 140 : 100));
+        int widthLimit = Width - 2 * inset;
+        int outerHeight = Math.Min(Height - nameHeight - inset - 7, widthLimit * 8 / 5);
+        int outerWidth = Math.Min(widthLimit, outerHeight * 5 / 8);
         if (outerWidth < 14 || outerHeight < 24) return;
-        var frame = new Rectangle((Width - outerWidth) / 2 - (cartridge ? 3 : 0), inset, outerWidth, outerHeight);
-        if (cartridge) PaintCartridge(canvas, frame);
-        else PaintPoster(canvas, frame);
+        var frame = new Rectangle((Width - outerWidth) / 2 - 3, inset, outerWidth, outerHeight);
+        PaintCartridge(canvas, frame);
 
         var name = new Rectangle(2, Height - nameHeight, Width - 4, nameHeight);
         TextRenderer.DrawText(canvas, Game.Name, Font, name, selected ? Appearance.Accent : Appearance.Ink,
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis |
-            TextFormatFlags.NoPrefix | (cartridge ? TextFormatFlags.HorizontalCenter : TextFormatFlags.Left));
+            TextFormatFlags.NoPrefix | TextFormatFlags.HorizontalCenter);
         if (Focused && ShowFocusCues)
             ControlPaint.DrawFocusRectangle(canvas, new Rectangle(1, 1, Width - 2, Height - 2), Appearance.Ink, Appearance.Canvas);
     }
@@ -72,7 +72,7 @@ internal sealed class GameTile : Button
         float centerX = frame.Left + frame.Width / 2f;
         float centerY = frame.Top + frame.Height / 2f;
         canvas.TranslateTransform(centerX, centerY);
-        canvas.RotateTransform(selected ? -5 : tilt);
+        canvas.RotateTransform(selected ? (compact ? -3 : -5) : tilt);
         canvas.TranslateTransform(-centerX, -centerY);
 
         var shadow = frame;
@@ -83,38 +83,16 @@ internal sealed class GameTile : Button
         using (var path = Appearance.Rounded(frame, 7))
         using (var brush = new SolidBrush(selected ? Appearance.Accent : Appearance.Ink))
             canvas.FillPath(brush, path);
-        var picture = Rectangle.Inflate(frame, -7, -7);
-        picture.Height -= 5;
+        int edge = Math.Max(5, frame.Width / 22);
+        var picture = Rectangle.Inflate(frame, -edge, -edge);
+        picture.Height -= edge - 2;
         PaintImage(canvas, picture, 3);
+        using (var pen = new Pen(selected ? Color.FromArgb(103, 125, 223) : Color.FromArgb(73, 86, 113)))
+            canvas.DrawLine(pen, picture.Left + 3, frame.Bottom - 5, picture.Right - 3, frame.Bottom - 5);
         if (hovered && !selected)
             using (var path = Appearance.Rounded(frame, 7))
             using (var pen = new Pen(Appearance.Accent, 2)) canvas.DrawPath(pen, path);
         canvas.Restore(state);
-    }
-
-    private void PaintPoster(Graphics canvas, Rectangle frame)
-    {
-        var backing = frame;
-        backing.Offset(3, 3);
-        using (var path = Appearance.Rounded(backing, 4))
-        using (var brush = new SolidBrush(Appearance.Line))
-            canvas.FillPath(brush, path);
-        PaintImage(canvas, frame, 4);
-        if (selected || hovered)
-        {
-            using (var path = Appearance.Rounded(Rectangle.Inflate(frame, 2, 2), 5))
-            using (var pen = new Pen(Appearance.Accent, selected ? 2 : 1)) canvas.DrawPath(pen, path);
-        }
-        if (selected)
-        {
-            int size = Math.Max(18, Width / 6);
-            var check = new Rectangle(frame.Right - size - 5, frame.Top + 5, size, size);
-            using (var brush = new SolidBrush(Appearance.Accent)) canvas.FillEllipse(brush, check);
-            using (var pen = new Pen(Appearance.OnAccent, 2))
-                canvas.DrawLines(pen, new[] { new Point(check.Left + size / 4, check.Top + size / 2),
-                    new Point(check.Left + size * 4 / 9, check.Top + size * 7 / 10),
-                    new Point(check.Left + size * 3 / 4, check.Top + size / 3) });
-        }
     }
 
     private void PaintImage(Graphics canvas, Rectangle bounds, int radius)
