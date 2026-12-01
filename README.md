@@ -4,7 +4,7 @@
 
 ![O 款 NFC 接收器与 3D 打印游戏卡带](assets/receiver-and-cartridge.jpg)
 
-*以定稿外壳和卡带为参考制作的 Lovart 产品渲染图。*
+*按定稿 3D 模型渲染。图中 63 mm 宽的三角洲行动卡带已对齐并部分插入接收器。*
 
 ## 视频
 
