@@ -1,8 +1,8 @@
-# Game Card Launcher
+# PlayCart Companion
 
 [简体中文](README.md) · **English**
 
-Game Card Launcher is the Windows companion app for Xiaoqi's **3D-printed NFC game cartridge kit**. Print the cartridges and reader enclosure, embed a thin NFC tag in each cartridge, and install the reader board in the enclosure. Once a game is bound, inserting its cartridge sends a launch request to Windows.
+**PlayCart Companion** provides the Windows launcher and NFC reader setup guide for the **PlayCart 3D-printed game cartridge kit**. Print the cartridges and reader enclosure, embed a thin NFC tag in each cartridge, and install the reader board in the enclosure. Once a game is bound, inserting its cartridge sends a launch request to Windows.
 
 ![A photograph of several 3D-printed game cartridges](assets/gallery/printed-cartridge-lineup.jpg)
 
