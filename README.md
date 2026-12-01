@@ -6,14 +6,14 @@
 
 *按定稿 3D 模型渲染。图中 63 mm 宽的三角洲行动卡带已对齐并部分插入接收器。*
 
+## 下载
+
+[下载 Windows 便携版 ZIP](https://github.com/Lawliet-ai/game-card-launcher/releases/latest/download/GameCardLauncher-Windows.zip) · [查看发布记录](https://github.com/Lawliet-ai/game-card-launcher/releases)
+
 ## 视频
 
-以下两段视频将随首发版本提供。
-
-- **O 款接收器插卡概念演示**。约 12 秒，展示插卡方式。片尾游戏画面为合成演示。
-- **26 款卡带实物照片剪辑**。约 8 秒，展示卡带的正面、侧边和背面，片尾用定稿图补齐系列。
-
-<!-- 首发 Release 附件：o-dock-insert-concept.mp4、26-game-cartridges-showcase.mp4。发布后把链接加到视频标题。 -->
+- **O 款接收器插卡概念演示**。约 12 秒，展示插卡方式。片尾游戏画面为合成演示。[下载视频](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/o-dock-insert-concept.mp4)
+- **26 款卡带实物照片剪辑**。约 8 秒，展示卡带的正面、侧边和背面，片尾用定稿图补齐系列。[下载视频](https://github.com/Lawliet-ai/game-card-launcher/releases/download/v0.1.0/26-game-cartridges-showcase.mp4)
 
 ## 打印模型
 
@@ -58,3 +58,7 @@
 ## 从源码构建
 
 在 Windows PowerShell 中进入源码目录，运行 `.\Build.ps1`，EXE 输出到 `dist`。构建使用 Windows 自带的 .NET Framework C# 编译器。无需安装 NuGet 包。
+
+## 许可证
+
+软件源码采用 [MIT 许可证](LICENSE)。配图、视频、游戏封面和商标的权利归各自权利人所有，3D 打印模型以 MakerWorld 作品页标注的许可为准。
